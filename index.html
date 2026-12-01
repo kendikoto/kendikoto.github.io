@@ -72,7 +72,8 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
 .stars button{width:44px;height:44px;border:0;background:none;padding:0;font-size:36px;line-height:1;color:#d9cfa0;transition:transform .1s}
 .stars button.on{color:#ed9a00}
 .stars{align-items:center;flex-wrap:wrap}.slab{font-size:14px;font-weight:600;color:var(--teal);margin-left:6px}
-.q .req{color:#c0281c}.fblegend{font-size:13px;line-height:1.5;background:#fffbea;border:2px dashed rgba(74,37,4,.35);border-radius:12px;padding:6px 10px;margin:0}
+.q .req{color:#c0281c}
+#fbEmail{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:3px solid var(--ink);border-radius:14px;background:#fffdf0;color:var(--ink)}.fblegend{font-size:13px;line-height:1.5;background:#fffbea;border:2px dashed rgba(74,37,4,.35);border-radius:12px;padding:6px 10px;margin:0}
 .stars button:active{transform:scale(.88)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:2.5px solid var(--ink);background:#fffbea;border-radius:99px;padding:6px 14px;font-weight:500;min-height:40px}
@@ -300,6 +301,7 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
     <h2>How was it?</h2>
     <p class="muted">Tell us about your game before you head back.</p>
     <p class="fblegend">★ Very Poor · ★★ Poor · ★★★ Average · ★★★★ Good · ★★★★★ Excellent<br><span style="color:#c0281c">*</span> required</p>
+    <fieldset class="q" id="fbEmailQ"><legend>Email <span class="req">*</span></legend><input id="fbEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@example.com" aria-label="Email"></fieldset>
     <div id="fbQs"></div>
     <div class="err" id="fbErr"></div>
     <button class="btn pri" type="submit">Send feedback</button>
@@ -772,7 +774,7 @@ function startOverCountdown(){
   const tick=()=>{$('#overCount').textContent=`Quick feedback in ${n}…`;if(n--<=0)goFeedback()};
   tick();overTimer=setInterval(tick,1000);
 }
-function goFeedback(){clearInterval(overTimer);overTimer=null;resetFb();showScreen('fb')}
+function goFeedback(){clearInterval(overTimer);overTimer=null;resetFb();$('#fbEmail').value=ld('lastEmail','');$('#fbEmailQ').classList.remove('miss');showScreen('fb')}
 // review questions; `pick` options are required, the text boxes are optional
 // same questions, in the same order, as the KENDI KO'TO Google Form. Star questions use the form's 1-5 scale.
 const STAR_LBL=['Very Poor','Poor','Average','Good','Excellent'];
@@ -787,12 +789,14 @@ const FBQ=[
   {id:'q8',q:'Would you recommend this game to others?',stars:true}
 ];
 /* Google Form hookup: paste the form's formResponse URL and each question's entry id here */
-const GFORM={action:'',name:'',q:{q1:'',q2:'',q3:'',q4:'',q5:'',q6:'',q7:'',q8:''}};
+const GFORM={action:'https://docs.google.com/forms/d/e/1FAIpQLSdTgMFQbwwTHeIm_oNYgCmhMKEXn_KvgEu_uL76F9dVJsZv0Q/formResponse',email:'emailAddress',name:'entry.1488713202',
+  q:{q1:'entry.562832608',q2:'entry.1445111323',q3:'entry.224223929',q4:'entry.684854200',q5:'entry.1093391826',q6:'entry.1315890837',q7:'entry.140440427',q8:'entry.655738042'}};
 const fbAns={};
 $('#fbQs').innerHTML=FBQ.map((f,n)=>`<fieldset class="q" data-id="${f.id}"><legend>${n+1}. ${f.q}${f.req?' <span class="req">*</span>':''}</legend>`+
   (f.stars?`<div class="stars" role="radiogroup">${[1,2,3,4,5].map(v=>`<button type="button" role="radio" aria-checked="false" aria-label="${v} out of 5, ${STAR_LBL[v-1]}">★</button>`).join('')}<small class="slab"></small></div>`:'')+
   (f.pick?`<div class="chips one" role="radiogroup">${f.pick.map(o=>`<button type="button" aria-pressed="false">${o}</button>`).join('')}</div>`:'')+
   (f.text?`<textarea maxlength="600" rows="${f.rows||2}" placeholder="${f.text}" aria-label="${f.q} ${f.text}"></textarea>`:'')+`</fieldset>`).join('');
+$('#fbEmail').addEventListener('input',()=>{$('#fbEmailQ').classList.remove('miss');$('#fbErr').textContent=''});
 document.querySelectorAll('#fbQs .q').forEach(fs=>{const id=fs.dataset.id;
   const ta=fs.querySelector('textarea');if(ta)ta.addEventListener('input',()=>{if(ta.value.trim()){fs.classList.remove('miss');$('#fbErr').textContent=''}});
   fs.querySelectorAll('.stars button').forEach((b,i,all)=>b.addEventListener('click',()=>{fbAns[id]=i+1;$('#fbErr').textContent='';fs.classList.remove('miss');fs.querySelector('.slab').textContent=STAR_LBL[i];
@@ -812,18 +816,21 @@ function sendToGoogleForm(row){
   try{let fr=$('#gfFrame');if(!fr){fr=document.createElement('iframe');fr.name='gfFrame';fr.id='gfFrame';fr.hidden=true;document.body.appendChild(fr)}
     const f=document.createElement('form');f.method='POST';f.action=GFORM.action;f.target='gfFrame';f.hidden=true;
     const add=(k,v)=>{if(!k)return;const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i)};
-    add(GFORM.name,row.name);for(const q of FBQ)add(GFORM.q[q.id],row[q.id]);
+    add(GFORM.email,row.email);add(GFORM.name,row.name);for(const q of FBQ)if(row[q.id])add(GFORM.q[q.id],row[q.id]);
     document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),4000)}catch(_){}
 }
 // answers also go to the artifact's database under each player's own path (only the owner and editors read them all); a copy stays on this device
 let fbDb=null,fbUid=null;if(window.claude&&claude.use){claude.use('db').then(d=>{fbDb=d}).catch(()=>{});claude.use('user').then(u=>u&&u.id()).then(i=>{fbUid=i||null}).catch(()=>{})}
 $('#fbForm').addEventListener('submit',async e=>{
   e.preventDefault();
+  const em=$('#fbEmail').value.trim(),emOk=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em);$('#fbEmailQ').classList.toggle('miss',!emOk);
+  if(!emOk){$('#fbErr').textContent=em?'Please enter a valid email.':'Please enter your email.';$('#fbEmail').focus();$('#fbEmailQ').scrollIntoView({block:'center',behavior:'smooth'});return}
+  sv('lastEmail',em);
   const miss=FBQ.filter(f=>f.req&&!fbAnswer(f));
   document.querySelectorAll('#fbQs .q').forEach(fs=>fs.classList.toggle('miss',miss.some(f=>f.id===fs.dataset.id)));
   if(miss.length){$('#fbErr').textContent='Please answer question'+(miss.length>1?'s ':' ')+miss.map(f=>FBQ.indexOf(f)+1).join(', ')+'.';
     document.querySelector(`#fbQs .q[data-id=${miss[0].id}]`).scrollIntoView({block:'center',behavior:'smooth'});return}
-  const row={at:Date.now(),name:player,biggest:CANDY[(lastResult.tier||1)-1].n,tier:lastResult.tier||1,won:(lastResult.tier||1)>=11,claim:lastResult.claim||'',merges:lastResult.merges||0,drops:lastResult.drops||0};
+  const row={at:Date.now(),email:em,name:player,biggest:CANDY[(lastResult.tier||1)-1].n,tier:lastResult.tier||1,won:(lastResult.tier||1)>=11,claim:lastResult.claim||'',merges:lastResult.merges||0,drops:lastResult.drops||0};
   for(const f of FBQ)row[f.id]=fbAnswer(f);
   const btn=e.submitter||$('#fbForm .btn.pri');btn.disabled=true;
   try{const all=ld('feedback',[]);all.push(row);sv('feedback',all.slice(-200))}catch(_){}
@@ -846,9 +853,9 @@ async function loadResponses(){
   $('#respCsv').disabled=!respRows.length;
 }
 function respCsv(){
-  const head=['Date','Player','Won','Claim code','Biggest candy','Drops','Merges',...FBQ.map((f,i)=>`${i+1}. ${f.q}`)];
+  const head=['Date','Email','Player','Won','Claim code','Biggest candy','Drops','Merges',...FBQ.map((f,i)=>`${i+1}. ${f.q}`)];
   const esc=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const lines=[head,...respRows.map(r=>[new Date(r.at).toLocaleString(),r.name,r.won?'Yes':'No',r.claim||'',r.biggest,r.drops,r.merges,...FBQ.map(f=>r[f.id]||'')])].map(a=>a.map(esc).join(','));
+  const lines=[head,...respRows.map(r=>[new Date(r.at).toLocaleString(),r.email||'',r.name,r.won?'Yes':'No',r.claim||'',r.biggest,r.drops,r.merges,...FBQ.map(f=>r[f.id]||'')])].map(a=>a.map(esc).join(','));
   return '﻿'+lines.join('\r\n');
 }
 $('#respBtn').addEventListener('click',e=>{e.stopPropagation();$('#resp').classList.remove('hide');loadResponses()});
