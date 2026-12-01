@@ -71,6 +71,8 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
 .stars{display:flex;gap:6px}
 .stars button{width:44px;height:44px;border:0;background:none;padding:0;font-size:36px;line-height:1;color:#d9cfa0;transition:transform .1s}
 .stars button.on{color:#ed9a00}
+.stars{align-items:center;flex-wrap:wrap}.slab{font-size:14px;font-weight:600;color:var(--teal);margin-left:6px}
+.q .req{color:#c0281c}.fblegend{font-size:13px;line-height:1.5;background:#fffbea;border:2px dashed rgba(74,37,4,.35);border-radius:12px;padding:6px 10px;margin:0}
 .stars button:active{transform:scale(.88)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:2.5px solid var(--ink);background:#fffbea;border-radius:99px;padding:6px 14px;font-weight:500;min-height:40px}
@@ -297,6 +299,7 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
   <form class="card" id="fbForm" autocomplete="off">
     <h2>How was it?</h2>
     <p class="muted">Tell us about your game before you head back.</p>
+    <p class="fblegend">★ Very Poor · ★★ Poor · ★★★ Average · ★★★★ Good · ★★★★★ Excellent<br><span style="color:#c0281c">*</span> required</p>
     <div id="fbQs"></div>
     <div class="err" id="fbErr"></div>
     <button class="btn pri" type="submit">Send feedback</button>
@@ -771,34 +774,38 @@ function startOverCountdown(){
 }
 function goFeedback(){clearInterval(overTimer);overTimer=null;resetFb();showScreen('fb')}
 // review questions; `pick` options are required, the text boxes are optional
+// same questions, in the same order, as the KENDI KO'TO Google Form. Star questions use the form's 1-5 scale.
+const STAR_LBL=['Very Poor','Poor','Average','Good','Excellent'];
 const FBQ=[
-  {id:'q1',q:'Did you find the game challenging?',pick:['Yes','No'],text:'If yes, which parts were most challenging?'},
-  {id:'q2',q:'Would you consider playing this game for extended periods or during your free time?',pick:['Yes','Maybe','No'],text:'Why or why not?'},
-  {id:'q3',q:'What did you like most about the game?',text:'Type your answer'},
-  {id:'q4',q:'Did you encounter any issues or difficulties while playing the game?',pick:['Yes','No'],text:'If yes, please describe them.'},
-  {id:'q5',q:'What aspects of the game do you think need improvement? Do you have any suggestions?',text:'Type your answer'},
-  {id:'q6',q:'How would you rate your overall gaming experience?',stars:true},
-  {id:'q7',q:'Was the gameplay easy to understand and navigate?',pick:['Yes','Somewhat','No'],text:'Why or why not?'},
-  {id:'q8',q:'Would you recommend this game to others?',pick:['Yes','Maybe','No'],text:'Why or why not?'}
+  {id:'q1',q:'Did you find the game challenging?',stars:true,req:true},
+  {id:'q2',q:'Would you consider playing this game for extended periods or during your free time?',stars:true,req:true},
+  {id:'q3',q:'What did you like most about the game?',text:'Your answer',rows:1,req:true},
+  {id:'q4',q:'Did you encounter any issues or difficulties while playing the game? If yes, please describe them.',text:'Your answer',rows:3,req:true},
+  {id:'q5',q:'What aspects of the game do you think need improvement? Do you have any suggestions?',text:'Your answer',rows:3,req:true},
+  {id:'q6',q:'How would you rate your overall gaming experience?',stars:true,req:true},
+  {id:'q7',q:'Was the gameplay easy to understand and navigate?',stars:true},
+  {id:'q8',q:'Would you recommend this game to others?',stars:true}
 ];
 /* Google Form hookup: paste the form's formResponse URL and each question's entry id here */
 const GFORM={action:'',name:'',q:{q1:'',q2:'',q3:'',q4:'',q5:'',q6:'',q7:'',q8:''}};
 const fbAns={};
-$('#fbQs').innerHTML=FBQ.map((f,n)=>`<fieldset class="q" data-id="${f.id}"><legend>${n+1}. ${f.q}</legend>`+
-  (f.stars?`<div class="stars" role="radiogroup">${[1,2,3,4,5].map(v=>`<button type="button" role="radio" aria-checked="false" aria-label="${v} out of 5">★</button>`).join('')}</div>`:'')+
+$('#fbQs').innerHTML=FBQ.map((f,n)=>`<fieldset class="q" data-id="${f.id}"><legend>${n+1}. ${f.q}${f.req?' <span class="req">*</span>':''}</legend>`+
+  (f.stars?`<div class="stars" role="radiogroup">${[1,2,3,4,5].map(v=>`<button type="button" role="radio" aria-checked="false" aria-label="${v} out of 5, ${STAR_LBL[v-1]}">★</button>`).join('')}<small class="slab"></small></div>`:'')+
   (f.pick?`<div class="chips one" role="radiogroup">${f.pick.map(o=>`<button type="button" aria-pressed="false">${o}</button>`).join('')}</div>`:'')+
-  (f.text?`<textarea maxlength="600" rows="2" placeholder="${f.text}" aria-label="${f.q} ${f.text}"></textarea>`:'')+`</fieldset>`).join('');
+  (f.text?`<textarea maxlength="600" rows="${f.rows||2}" placeholder="${f.text}" aria-label="${f.q} ${f.text}"></textarea>`:'')+`</fieldset>`).join('');
 document.querySelectorAll('#fbQs .q').forEach(fs=>{const id=fs.dataset.id;
-  fs.querySelectorAll('.stars button').forEach((b,i,all)=>b.addEventListener('click',()=>{fbAns[id]=i+1;$('#fbErr').textContent='';fs.classList.remove('miss');
+  const ta=fs.querySelector('textarea');if(ta)ta.addEventListener('input',()=>{if(ta.value.trim()){fs.classList.remove('miss');$('#fbErr').textContent=''}});
+  fs.querySelectorAll('.stars button').forEach((b,i,all)=>b.addEventListener('click',()=>{fbAns[id]=i+1;$('#fbErr').textContent='';fs.classList.remove('miss');fs.querySelector('.slab').textContent=STAR_LBL[i];
     all.forEach((x,j)=>{x.classList.toggle('on',j<=i);x.setAttribute('aria-checked',j===i)})}));
   fs.querySelectorAll('.chips button').forEach((b,i,all)=>b.addEventListener('click',()=>{all.forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');fbAns[id]=b.textContent;$('#fbErr').textContent='';fs.classList.remove('miss')}));
 });
 function resetFb(){for(const k in fbAns)delete fbAns[k];$('#fbErr').textContent='';
   document.querySelectorAll('#fbQs textarea').forEach(t=>t.value='');document.querySelectorAll('#fbQs .q').forEach(f=>f.classList.remove('miss'));
+  document.querySelectorAll('#fbQs .slab').forEach(x=>x.textContent='');
   document.querySelectorAll('#fbQs .stars button').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-checked','false')});
   document.querySelectorAll('#fbQs .chips button').forEach(x=>x.setAttribute('aria-pressed','false'));$('#fb .card').scrollTop=0}
 function fbAnswer(f){const fs=document.querySelector(`#fbQs .q[data-id=${f.id}]`),t=fs.querySelector('textarea'),txt=t?t.value.trim().slice(0,600):'',v=fbAns[f.id];
-  if(f.stars)return v?`${v} out of 5`:'';if(f.pick)return v?(txt?`${v}: ${txt}`:v):'';return txt}
+  if(f.stars)return v?String(v):'';if(f.pick)return v?(txt?`${v}: ${txt}`:v):'';return txt}
 // sends the answers to the Google Form in the background (a hidden form post, so the player never leaves the game)
 function sendToGoogleForm(row){
   if(!GFORM.action)return;
@@ -812,7 +819,7 @@ function sendToGoogleForm(row){
 let fbDb=null,fbUid=null;if(window.claude&&claude.use){claude.use('db').then(d=>{fbDb=d}).catch(()=>{});claude.use('user').then(u=>u&&u.id()).then(i=>{fbUid=i||null}).catch(()=>{})}
 $('#fbForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const miss=FBQ.filter(f=>(f.pick||f.stars)&&!fbAns[f.id]);
+  const miss=FBQ.filter(f=>f.req&&!fbAnswer(f));
   document.querySelectorAll('#fbQs .q').forEach(fs=>fs.classList.toggle('miss',miss.some(f=>f.id===fs.dataset.id)));
   if(miss.length){$('#fbErr').textContent='Please answer question'+(miss.length>1?'s ':' ')+miss.map(f=>FBQ.indexOf(f)+1).join(', ')+'.';
     document.querySelector(`#fbQs .q[data-id=${miss[0].id}]`).scrollIntoView({block:'center',behavior:'smooth'});return}
