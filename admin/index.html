@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Kendi Ko 'To: reviews (admin)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#53381a;color:#3b2106;font-family:Fredoka,system-ui,sans-serif}
+header{background:#e8432f;color:#fff;padding:18px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;box-shadow:0 4px 0 #a82a1b}
+header h1{margin:0;font-size:24px;font-weight:700;letter-spacing:.5px}
+header a{color:#ffe8a3;margin-left:auto;font-weight:600}
+main{max-width:1200px;margin:24px auto;padding:0 16px}
+.card{background:#fff6e0;border-radius:18px;padding:20px 22px;box-shadow:0 6px 0 #c99a5b;margin-bottom:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input{font:inherit;padding:10px 14px;border-radius:12px;border:2px solid #c99a5b;min-width:240px;background:#fff}
+button{font:inherit;font-weight:600;padding:10px 18px;border-radius:12px;border:0;background:#e8432f;color:#fff;cursor:pointer;box-shadow:0 3px 0 #a82a1b}
+button.sec{background:#f2b33d;color:#3b2106;box-shadow:0 3px 0 #b97f17}
+button:disabled{opacity:.5;cursor:default}
+.msg{margin:10px 0 0;color:#8a4b12;min-height:1.2em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#fff6e0;border-radius:14px;padding:12px 16px;box-shadow:0 4px 0 #c99a5b}
+.stat b{display:block;font-size:26px}
+.stat span{font-size:13px;color:#8a5a26}
+.tw{overflow:auto;border-radius:14px;background:#fff;box-shadow:0 6px 0 #c99a5b}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #f0dfbd;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#ffe8a3;font-weight:600;white-space:nowrap}
+td.l{min-width:220px}
+.stars{color:#f2a10c;white-space:nowrap}
+.hide{display:none}
+</style></head>
+<body>
+<header><h1>KENDI KO 'TO · Reviews</h1><a href="../">Open the game</a></header>
+<main>
+  <form class="card" id="f">
+    <div class="row"><input id="key" type="password" placeholder="Admin key" autocomplete="current-password" aria-label="Admin key"><button>Show reviews</button><button type="button" class="sec hide" id="csv">Download CSV</button></div>
+    <p class="msg" id="msg">Enter the admin key to load the reviews.</p>
+  </form>
+  <div class="stats hide" id="stats"></div>
+  <div class="tw hide" id="tw"><table id="t"></table></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let URL_=null,data=null;
+// the Web app URL is kept in one place: the LB_URL line in the game's index.html
+async function scriptUrl(){if(URL_)return URL_;const h=await (await fetch('../index.html',{cache:'no-store'})).text();const m=h.match(/const LB_URL\s*=\s*'([^']*)'/);URL_=m&&m[1];return URL_}
+$('#key').value=sessionStorage.getItem('kk.admin')||'';
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const key=$('#key').value.trim();if(!key){$('#msg').textContent='Please enter the admin key.';return}
+  $('#msg').textContent='Loading…';
+  try{const u=await scriptUrl();if(!u){$('#msg').textContent='The game is not connected to the Google Sheet yet (LB_URL is empty).';return}
+    const r=await (await fetch(u+(u.includes('?')?'&':'?')+'reviews=1&key='+encodeURIComponent(key)+'&t='+Date.now())).json();
+    if(r.error){$('#msg').textContent=r.error==='bad key'?'That admin key is not right.':r.error;return}
+    sessionStorage.setItem('kk.admin',key);data=r;show()}
+  catch(err){$('#msg').textContent='Could not load the reviews. Check your connection and try again.'}});
+const STAR=new Set(['Challenging','Play in free time','Overall experience','Easy to understand','Recommend']);
+function show(){const {headers,rows}=data;
+  $('#msg').textContent=rows.length?`${rows.length} review${rows.length>1?'s':''}, newest first.`:'No reviews yet.';
+  $('#csv').classList.toggle('hide',!rows.length);
+  const avg=h=>{const i=headers.indexOf(h),v=rows.map(r=>+r[i]).filter(n=>n>0);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'–'};
+  $('#stats').innerHTML=rows.length?`<div class="stat"><b>${rows.length}</b><span>Reviews</span></div>`+['Overall experience','Challenging','Easy to understand','Recommend'].map(h=>`<div class="stat"><b>${avg(h)} ★</b><span>${h} (average)</span></div>`).join(''):'';
+  $('#stats').classList.toggle('hide',!rows.length);
+  $('#t').innerHTML='<thead><tr>'+headers.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>{const h=headers[i];
+    if(h==='Date')c=c?new Date(c).toLocaleString():'';
+    if(STAR.has(h)&&+c>0)return `<td class="stars">${'★'.repeat(+c)}${'☆'.repeat(5-c)}</td>`;
+    return `<td${String(c).length>40?' class="l"':''}>${esc(c)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+  $('#tw').classList.toggle('hide',!rows.length)}
+$('#csv').addEventListener('click',()=>{if(!data)return;const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const csv='﻿'+[data.headers].concat(data.rows).map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='kendi-ko-to-reviews.csv';a.click()});
+</script>
+</body></html>

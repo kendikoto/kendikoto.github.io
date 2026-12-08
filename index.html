@@ -910,6 +910,8 @@ $('#fbForm').addEventListener('submit',async e=>{
   const btn=e.submitter||$('#fbForm .btn.pri');btn.disabled=true;
   try{const all=ld('feedback',[]);all.push(row);sv('feedback',all.slice(-200))}catch(_){}
   sendToGoogleForm(row);
+  // also saved in the shared Google Sheet (Reviews tab), which the admin page reads
+  if(LB_URL){try{fetch(LB_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({type:'review'},row))}).catch(()=>{})}catch(_){}}
   if(fbDb&&fbUid){try{await Promise.race([fbDb.doc('feedback/'+fbUid).set({last:row.at,name:row.name}).then(()=>fbDb.collection('feedback/'+fbUid+'/entries').add(row)),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),6000))])}catch(_){}}
   btn.disabled=false;floatThanks();goHome();
 });
@@ -1679,6 +1681,8 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 setMuteIcon();drawLadder();updateLadder();drawFront();sizeTop();loadLB();
+// the /play link skips the landing page and opens the enter-name screen
+if(/[?&#]play\b/.test(location.search+location.hash)){goName();try{history.replaceState(null,'',location.pathname)}catch(_){}}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawLadder();updateLadder();drawFront();if(gameEl.classList.contains('on'))drawStore()});
 requestAnimationFrame(frame);
 }
