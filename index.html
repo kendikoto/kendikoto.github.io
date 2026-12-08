@@ -801,7 +801,7 @@ function newGame(){
 }
 function update(dt){
   acc+=dt;let n=0;
-  while(acc>=1/60&&n<4){physics();processMerges();acc-=1/60;n++}
+  while(acc>=1/60&&n<4){for(const b of bodies){b.px=b.x;b.py=b.y;b.pa=b.a}physics();processMerges();acc-=1/60;n++}
   if(n===4)acc=0;
   cool=Math.max(0,cool-dt);
   for(const b of bodies)if(b.r<b.tr){b.r=Math.min(b.tr,b.r+(b.tr-CFG.RADII[Math.max(0,b.tier-2)])*dt/CFG.GROW_TIME+.5);setMass(b)}
@@ -1092,7 +1092,10 @@ function render(){
   c.save();c.setLineDash([10,8]);c.lineWidth=warn?4:3;
   c.strokeStyle=`rgba(190,25,10,${warn?.6+.4*Math.sin(tm*14):.85})`;c.beginPath();c.moveTo(L+4,DANGER);c.lineTo(R-4,DANGER);c.stroke();c.restore();
   // bodies
-  for(const b of bodies)drawItem(c,b,b.x,b.y,b.r,b.a);
+  // physics runs at a fixed 60 steps a second; draw each candy between its last two steps so motion stays smooth
+  // on any screen refresh rate (75/120/144 Hz) and when a frame arrives a little early or late
+  const al=state==='play'?Math.min(1,acc*60):1,lp=(p,q)=>p===undefined?q:p+(q-p)*al;
+  for(const b of bodies)drawItem(c,b,lp(b.px,b.x),lp(b.py,b.y),b.r,lp(b.pa,b.a));
   if(pickMode){c.save();c.setLineDash([5,5]);c.strokeStyle='#fff';c.lineWidth=2.5;for(const b of bodies)if(isTarget(b,pickMode)){c.beginPath();c.arc(b.x,b.y,b.r*(b.kind==='bomb'?1.25:1.1)+4+Math.sin(tm*6)*1.5,0,7);c.stroke()}c.restore()}
   // glass front: the highlight streaks sit over the candies
   drawJar(c,1);
