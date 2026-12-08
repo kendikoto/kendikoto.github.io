@@ -875,7 +875,11 @@ function update(dt){
 const cmp=(a,b)=>b.tier-a.tier||b.combos-a.combos||a.drops-b.drops;
 // shared leaderboard: every finished game is sent to the Google Sheet, and the top scores come back for everyone
 let gLB=[];
-function boardAll(){const seen=new Set(),out=[];for(const e of gLB.concat(ld('lb',[])))if(e&&e.id&&!seen.has(String(e.id))){seen.add(String(e.id));out.push(e)}return out.sort(cmp)}
+// the ranking comes only from the Google Sheet, so every device shows the same list: one row per player name (their best game).
+// A game that was just sent is shown until the sheet sends it back.
+let pendingE=null;const nmKey=n=>String(n||'').trim().toLowerCase();
+function boardAll(){const list=gLB.slice();if(pendingE&&!gLB.some(e=>String(e.id)===String(pendingE.id)))list.push(pendingE);
+  const seen=new Set(),out=[];for(const e of list.sort(cmp)){const k=nmKey(e.name);if(e&&k&&!seen.has(k)){seen.add(k);out.push(e)}}return out}
 function setLive(on){const el=$('#lbLive');if(!el)return;el.classList.toggle('off',!on);el.textContent=on?'● Live: all players':'This device only'}
 function loadLB(){if(!LB_URL){setLive(false);return Promise.resolve()}
   return fetch(LB_URL+(LB_URL.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json()).then(a=>{setLive(Array.isArray(a));if(Array.isArray(a)){
@@ -890,8 +894,8 @@ function gameOver(reason){
   $('#overTitle').textContent=won?'You won!':reason==='broke'?'The jar broke!':"Jar's full!";
   state='over';setPick(false);if(!won){shakeAmt=8;sfx('over')}else{sfx('combo');waterfall(()=>{})}
   const e={id:Date.now(),name:player,tier:best||1,combos:stats.combos,merges:stats.merges,drops:stats.drops};lastResult=e;
-  const lb=ld('lb',[]);lb.push(e);lb.sort(cmp);sv('lb',lb.slice(0,100));lastEntry=e.id;postLB(e);
-  const rank=boardAll().findIndex(x=>x.id===e.id)+1;
+  const lb=ld('lb',[]);lb.push(e);lb.sort(cmp);sv('lb',lb.slice(0,100));lastEntry=e.id;pendingE=e;postLB(e);
+  const rank=boardAll().findIndex(x=>nmKey(x.name)===nmKey(player))+1;
   setTimeout(()=>{
     $('#overWho').textContent=won?`${player} reached Yuckiee! in`:player+"'s biggest candy";
     $('#overName').textContent=won?`${stats.drops} drop${stats.drops===1?'':'s'}`:CANDY[e.tier-1].n;
@@ -1529,8 +1533,10 @@ function updateLadder(){
   $('#bestN').textContent=best?CANDY[best-1].n:'—';
 }
 function updateSide(){
-  const me={me:1,name:player||'You',tier:best,combos:stats.combos,drops:stats.drops};
-  const all=boardAll().concat([me]).sort(cmp),idx=all.indexOf(me),N=innerWidth>=760?8:5;
+  let me={me:1,name:player||'You',tier:best,combos:stats.combos,drops:stats.drops};
+  const others=boardAll(),mine=others.find(e=>nmKey(e.name)===nmKey(player));
+  if(mine&&cmp(mine,me)<0)me=Object.assign({},mine,{me:1});   // your best saved game still beats this one
+  const all=others.filter(e=>e!==mine).concat([me]).sort(cmp),idx=all.indexOf(me),N=innerWidth>=760?8:5;
   let rows=all.slice(0,N).map((e,i)=>[e,i]);
   if(idx>=N)rows=all.slice(0,N-2).map((e,i)=>[e,i]).concat([[null],[me,idx]]);
   $('#sideList').innerHTML=rows.map(([e,i])=>e?`<li class="${e.me?'me':''}"><b>${i+1}</b><canvas data-t="${e.tier}"></canvas><span class="nm">${e.me?'You':esc(e.name)}</span><span class="cn">${e.tier?(isLocked(e.tier)?'???':CANDY[e.tier-1].n):'—'}</span></li>`:'<li class="gap">⋮</li>').join('');
@@ -1552,7 +1558,7 @@ function setMuteIcon(){
 }
 function showBoard(back){
   boardBack=back;const lb=boardAll().slice(0,10);
-  $('#lb').innerHTML=lb.length?lb.map((e,i)=>`<li class="${e.id===lastEntry?'me':''}"><span class="rk">${i+1}</span><canvas data-t="${e.tier}"></canvas><span class="nm">${esc(e.name)}<small>${e.merges} merges · ${e.drops} drops${e.combos?` · ${e.combos} combo${e.combos>1?'s':''}`:''}</small></span><b class="cn">${isLocked(e.tier)?'???':CANDY[e.tier-1].n}</b></li>`).join(''):'<li class="empty">No players yet. Be the first!</li>';
+  $('#lb').innerHTML=lb.length?lb.map((e,i)=>`<li class="${nmKey(e.name)===nmKey(player)?'me':''}"><span class="rk">${i+1}</span><canvas data-t="${e.tier}"></canvas><span class="nm">${esc(e.name)}<small>${e.merges} merges · ${e.drops} drops${e.combos?` · ${e.combos} combo${e.combos>1?'s':''}`:''}</small></span><b class="cn">${isLocked(e.tier)?'???':CANDY[e.tier-1].n}</b></li>`).join(''):'<li class="empty">No players yet. Be the first!</li>';
   $('#lb').querySelectorAll('canvas').forEach(c=>drawIcon(c,{kind:'candy',tier:+c.dataset.t},38,isLocked(+c.dataset.t)));
   showScreen('board');
 }
