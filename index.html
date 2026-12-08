@@ -109,7 +109,12 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
 .ibtn{width:48px;flex:none;border-radius:16px;border:3px solid var(--ink);background:#fffbea;box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;padding:0}
 .ibtn svg{width:24px;height:24px}
 .panel{background:#fffbea;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
-.best{flex:0 1 300px;margin-right:auto;display:flex;align-items:center;gap:8px;padding:4px 10px;height:56px}
+.top{justify-content:space-between}
+.top .ibtn{height:48px}
+.best{flex:none;display:flex;align-items:center;gap:8px;padding:4px 10px;height:56px}
+.leftcol .best{width:100%}
+.best>div{min-width:0}.best b{display:block;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:759px){.leftcol .best{flex-direction:column;justify-content:center;height:auto;padding:5px 4px;gap:2px;text-align:center}.leftcol .best canvas{width:30px;height:30px}.leftcol .best small{font-size:11px;white-space:normal}.leftcol .best b{font-size:12px;white-space:normal}}
 .best canvas,#nextC{width:40px;height:40px;flex:none}
 .best small,#nextBox small{display:block;white-space:nowrap;font-size:13px;opacity:.7;line-height:1.1}
 .best b{font-size:19px;line-height:1.1;white-space:nowrap}
@@ -271,11 +276,11 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
   <div class="wrap">
     <div class="top">
       <button class="ibtn" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#4a2504"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button>
-      <div class="panel best"><canvas id="bestC"></canvas><div><small>Biggest candy</small><b id="bestN">—</b></div></div>
       <button class="ibtn" id="bMute" aria-label="Sound"></button>
     </div>
     <div class="play">
     <div class="leftcol">
+      <div class="panel best"><canvas id="bestC"></canvas><div><small>Biggest candy</small><b id="bestN">—</b></div></div>
       <div class="panel" id="ladder"></div>
       <aside class="panel" id="side"><h4>Ranking</h4><ol id="sideList"></ol></aside>
     </div>
