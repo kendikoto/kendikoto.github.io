@@ -30,6 +30,8 @@ th{position:sticky;top:0;background:#ffe8a3;font-weight:600;white-space:nowrap}
 td.l{min-width:220px}
 .stars{color:#f2a10c;white-space:nowrap}
 .hide{display:none}
+#connMsg.ok{color:#1f7a3a;font-weight:600}#connMsg.bad{color:#b3261e;font-weight:600}
+.lb{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}.lb div{background:#fff;border-radius:10px;padding:6px 10px;font-size:14px}.lb b{color:#e8432f;margin-right:6px}
 </style></head>
 <body>
 <header><h1>KENDI KO 'TO · Reviews</h1><a href="../">Open the game</a></header>
@@ -38,6 +40,7 @@ td.l{min-width:220px}
     <div class="row"><input id="key" type="password" placeholder="Admin key" autocomplete="current-password" aria-label="Admin key"><button>Show reviews</button><button type="button" class="sec hide" id="csv">Download CSV</button></div>
     <p class="msg" id="msg">Enter the admin key to load the reviews.</p>
   </form>
+  <div class="card" id="conn"><b>Shared leaderboard:</b> <span id="connMsg">checking…</span><div id="lbList" class="lb"></div></div>
   <div class="stats hide" id="stats"></div>
   <div class="tw hide" id="tw"><table id="t"></table></div>
 </main>
@@ -48,6 +51,14 @@ let URL_=null,data=null;
 // the Web app URL is kept in one place: the LB_URL line in the game's index.html
 async function scriptUrl(){if(URL_)return URL_;const h=await (await fetch('../index.html',{cache:'no-store'})).text();const m=h.match(/const LB_URL\s*=\s*'([^']*)'/);URL_=m&&m[1];return URL_}
 $('#key').value=sessionStorage.getItem('kk.admin')||'';
+// connection check: shows whether the game can reach the Google Sheet, and the top scores saved there
+const CAN=['Stay Delulu','Nipis','Maxxado','Dimonamimiss','Potchismosa','Mentoxic','Exko','Pintrover','Dynamimiss','Lumipas','Yuckiee!'];
+(async()=>{const m=$('#connMsg');try{const u=await scriptUrl();if(!u){m.className='bad';m.textContent='not set up (LB_URL is empty in the game).';return}
+  let txt='';try{const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now());txt=await r.text();const a=JSON.parse(txt);
+    if(!Array.isArray(a))throw 0;m.className='ok';m.textContent=a.length?`connected. ${a.length} score${a.length>1?'s':''} saved (top 50 shown below).`:'connected, but no scores saved yet. Finish one game to test.';
+    $('#lbList').innerHTML=a.map((e,i)=>`<div><b>#${i+1}</b>${esc(e.name)} · ${esc(CAN[(+e.tier||1)-1]||'')} · ${+e.drops||0} drops</div>`).join('')}
+  catch(_){m.className='bad';m.textContent=txt&&/<html/i.test(txt)?'the Web app answered with a Google page instead of data. Check that Who has access is "Anyone" and that the script has no errors (open the Web app link to see the message).':'the game cannot reach the Web app. Check that Who has access is "Anyone", then open the Web app link in an incognito window: it should show [].'}}
+  catch(_){m.className='bad';m.textContent='could not read the game settings.'}})();
 $('#f').addEventListener('submit',async e=>{e.preventDefault();const key=$('#key').value.trim();if(!key){$('#msg').textContent='Please enter the admin key.';return}
   $('#msg').textContent='Loading…';
   try{const u=await scriptUrl();if(!u){$('#msg').textContent='The game is not connected to the Google Sheet yet (LB_URL is empty).';return}

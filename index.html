@@ -159,6 +159,7 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
 .play{flex:1;display:flex;gap:4px;min-height:0}
 #side{min-height:0;padding:8px 4px;display:flex;flex-direction:column;gap:6px;max-height:100%;overflow:hidden}
 #side h4{margin:0;font-size:14px;text-align:center}
+#lbLive{display:block;font:600 10px/1.2 'Fredoka',sans-serif;color:#1f8a3e}#lbLive.off{color:#8a6a4a}
 #sideList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 #sideList li{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"r i" "n n";align-items:center;gap:0 2px;padding:3px 4px;border-radius:10px;background:#f5f2c9;border:2px solid transparent}
 #sideList b{grid-area:r;font-size:15px}
@@ -363,7 +364,7 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
     <div class="leftcol">
       <div class="panel best"><canvas id="bestC"></canvas><div><small>Biggest candy</small><b id="bestN">—</b></div></div>
       <div class="panel" id="ladder"></div>
-      <aside class="panel" id="side"><h4>Ranking</h4><ol id="sideList"></ol></aside>
+      <aside class="panel" id="side"><h4>Ranking <small id="lbLive" class="off" title="Ranking shared by all players"></small></h4><ol id="sideList"></ol></aside>
     </div>
     <div id="stage">
       <canvas id="cv"></canvas>
@@ -875,10 +876,13 @@ const cmp=(a,b)=>b.tier-a.tier||b.combos-a.combos||a.drops-b.drops;
 // shared leaderboard: every finished game is sent to the Google Sheet, and the top scores come back for everyone
 let gLB=[];
 function boardAll(){const seen=new Set(),out=[];for(const e of gLB.concat(ld('lb',[])))if(e&&e.id&&!seen.has(String(e.id))){seen.add(String(e.id));out.push(e)}return out.sort(cmp)}
-function loadLB(){if(!LB_URL)return Promise.resolve();
-  return fetch(LB_URL+(LB_URL.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json()).then(a=>{if(Array.isArray(a)){
+function setLive(on){const el=$('#lbLive');if(!el)return;el.classList.toggle('off',!on);el.textContent=on?'● Live: all players':'This device only'}
+function loadLB(){if(!LB_URL){setLive(false);return Promise.resolve()}
+  return fetch(LB_URL+(LB_URL.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json()).then(a=>{setLive(Array.isArray(a));if(Array.isArray(a)){
     gLB=a.map(e=>({id:e.id,name:String(e.name||'').slice(0,30),tier:Math.min(11,Math.max(1,+e.tier||1)),combos:+e.combos||0,merges:+e.merges||0,drops:+e.drops||0}));
-    if(gameEl.classList.contains('on'))updateSide();if($('#board').classList.contains('on'))showBoard(boardBack)}}).catch(()=>{})}
+    if(gameEl.classList.contains('on'))updateSide();if($('#board').classList.contains('on'))showBoard(boardBack)}}).catch(()=>setLive(false))}
+// keep the shared ranking fresh while playing, so new scores from other devices show up
+setInterval(()=>{if(state==='play'&&!document.hidden)loadLB()},20000);
 function postLB(e){if(!LB_URL)return;try{fetch(LB_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
   body:JSON.stringify({id:e.id,name:e.name,tier:e.tier,candy:CANDY[e.tier-1].n,combos:e.combos,merges:e.merges,drops:e.drops,won:e.tier>=11})}).then(()=>setTimeout(loadLB,1500)).catch(()=>{})}catch(_){}}
 function gameOver(reason){
