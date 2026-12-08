@@ -241,6 +241,56 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
 .bubble[data-side=none]::before{display:none}
 /* over + board */
 #overC{width:150px;height:150px}
+/* WIN: ribbon banner, three stars and a score panel, with confetti bursting behind */
+.wban,.wstars,.wbar,.confetti{display:none}
+.wpanel,.wtray{display:contents}
+#over.win .card{width:min(400px,92vw);padding:92px 18px 0;gap:0;overflow:visible;max-height:none;color:#fff8e6;
+  background:radial-gradient(120% 70% at 50% 28%,#e0402a 0,#b8150f 55%,#8c0203 100%);border:4px solid #f3efc6;border-radius:24px;
+  box-shadow:0 0 0 4px #4a2504,0 12px 0 4px #4a2504,0 18px 40px rgba(40,10,0,.45);animation:winIn .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes winIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+#over.win #overTitle,#over.win #overC{display:none}
+#over.win .wban{display:block;position:absolute;left:-30px;right:-30px;top:18px;height:58px;z-index:2}
+.wban span{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#a3120c,#7a0905);border:3px solid #f3efc6;border-radius:10px;
+  box-shadow:0 0 0 3px #4a2504,0 5px 0 3px #4a2504;font:700 34px/1 'Fredoka',sans-serif;letter-spacing:.04em;color:#fff3cf;text-shadow:0 3px 0 #4a0300;z-index:1}
+.wban::before,.wban::after{content:"";position:absolute;top:14px;width:46px;height:52px;background:#6a0703;border:3px solid #f3efc6;box-shadow:0 0 0 3px #4a2504;z-index:0}
+.wban::before{left:-26px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,28% 50%)}
+.wban::after{right:-26px;clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%)}
+#over.win .wstars{display:flex;justify-content:center;align-items:flex-end;gap:2px;position:relative;margin-top:6px;height:112px}
+#over.win .wstars::before{content:"";position:absolute;left:50%;top:50%;width:330px;height:330px;margin:-165px 0 0 -165px;border-radius:50%;z-index:0;pointer-events:none;
+  background:repeating-conic-gradient(rgba(255,214,90,.28) 0 9deg,transparent 9deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);animation:spin 16s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.wstars svg{position:relative;z-index:1;width:92px;height:auto;filter:drop-shadow(0 4px 0 #b86a00);animation:starPop .5s cubic-bezier(.2,1.6,.4,1) both}
+.wstars svg:nth-child(1){transform:rotate(-12deg);animation-delay:.35s;margin-right:-8px}
+.wstars svg:nth-child(2){width:116px;margin-bottom:14px;animation-delay:.55s}
+.wstars svg:nth-child(3){transform:rotate(12deg);animation-delay:.75s;margin-left:-8px}
+.wstars svg path{fill:#ffd43b;stroke:#fff1a8;stroke-width:5;stroke-linejoin:round}
+.wstars svg path.sh{fill:none;stroke:#fff8d0;stroke-width:5;stroke-linecap:round;opacity:.85}
+@keyframes starPop{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+#over.win .wbar{display:block;position:relative;z-index:1;width:100%;height:14px;margin:4px 0 12px;border-radius:99px;background:rgba(255,212,59,.22);overflow:hidden}
+.wbar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(#ffe57a,#f7c21a);animation:barFill 1s .9s ease-out both}
+@keyframes barFill{from{width:0}}
+#over.win .wpanel{display:flex;flex-direction:column;align-items:center;width:100%;padding:12px 12px 14px;border-radius:16px;background:rgba(70,0,0,.38);box-shadow:inset 0 3px 0 rgba(0,0,0,.18)}
+#over.win #overWho{opacity:1;color:#fff3cf;font:600 16px/1.2 'Fredoka',sans-serif;margin:0}
+#over.win #overName{font:700 46px/1.05 'Fredoka',sans-serif;color:#fff;margin:2px 0 10px;text-shadow:0 3px 0 rgba(60,0,0,.45)}
+#over.win .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#over.win .stats div{background:rgba(255,255,255,.1);border:0;border-radius:10px;padding:6px 2px}
+#over.win .stats b{font-size:17px;color:#ffd43b;line-height:1.15}
+#over.win .stats span{font-size:11px;color:#fff3cf;opacity:.9}
+#over.win .wtray{display:flex;flex-direction:column;align-items:center;margin:16px -18px 0;padding:14px 18px 16px;width:calc(100% + 36px);
+  background:#cb6500;border-top:4px solid #f3efc6;border-radius:0 0 20px 20px}
+#over.win #bHome{background:#f3efc6;color:#8c0203;font:700 22px/1 'Fredoka',sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:14px 30px;min-height:54px;border-radius:14px;box-shadow:0 5px 0 #4a2504}
+#over.win #overCount:empty{display:none}
+#over.win .confetti{display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#over .card{z-index:1}
+.confetti i{position:absolute;left:50%;top:30%;width:9px;height:15px;border-radius:2px;opacity:0;animation:conf var(--d) var(--w) cubic-bezier(.15,.7,.35,1) infinite}
+.confetti i.s{width:auto;height:auto;background:none!important;color:var(--c);font:700 20px/1 sans-serif}
+@keyframes conf{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.4)}
+  30%{opacity:1;transform:translate(calc(var(--x)*.85),var(--y)) rotate(calc(var(--r)*.4)) scale(1)}
+  85%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 75vh)) rotate(var(--r)) scale(1)}}
+@media (prefers-reduced-motion:reduce){.confetti i{animation-iteration-count:1}#over.win .wstars::before{animation:none}}
+@media (max-width:480px){#over.win .card{width:82vw;padding-left:14px;padding-right:14px}#over.win .wban{left:-14px;right:-14px}.wban span{font-size:28px}.wban::before{left:-20px;width:34px}.wban::after{right:-20px;width:34px}#over.win .wtray{margin:16px -14px 0;width:calc(100% + 28px)}#over.win #bHome{font-size:18px;padding:12px 20px}.wstars svg{width:78px}.wstars svg:nth-child(2){width:98px}}
+@media (max-height:640px){#over.win .card{padding-top:80px;transform-origin:50% 0}#over.win .wstars{height:90px}.wstars svg{width:74px}.wstars svg:nth-child(2){width:94px}#over.win #overName{font-size:38px}}
+
 .big{font-size:34px;font-weight:700;line-height:1}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .stats div{background:#fffbea;border:3px solid var(--ink);border-radius:14px;padding:6px}
@@ -333,8 +383,13 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
 
 <!-- GAME OVER -->
 <div id="over" class="screen">
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="card center">
+    <div class="wban" aria-hidden="true"><span>YOU WON!</span></div>
+    <div class="wstars" aria-hidden="true"><svg viewBox="0 0 100 96"><path d="M50 4l13.6 27.6 30.4 4.4-22 21.4 5.2 30.3L50 73.4 22.8 87.7 28 57.4 6 36l30.4-4.4z"/><path class="sh" d="M50 16l9.6 19.5 21.5 3.1"/></svg><svg viewBox="0 0 100 96"><path d="M50 4l13.6 27.6 30.4 4.4-22 21.4 5.2 30.3L50 73.4 22.8 87.7 28 57.4 6 36l30.4-4.4z"/><path class="sh" d="M50 16l9.6 19.5 21.5 3.1"/></svg><svg viewBox="0 0 100 96"><path d="M50 4l13.6 27.6 30.4 4.4-22 21.4 5.2 30.3L50 73.4 22.8 87.7 28 57.4 6 36l30.4-4.4z"/><path class="sh" d="M50 16l9.6 19.5 21.5 3.1"/></svg></div>
+    <div class="wbar" aria-hidden="true"><i></i></div>
     <h2 id="overTitle">Jar's full!</h2>
+    <div class="wpanel">
     <p id="overWho" class="muted"></p>
     <canvas id="overC"></canvas>
     <p class="big" id="overName"></p>
@@ -344,8 +399,11 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
       <div><b id="stDrops"></b><span>drops</span></div>
       <div><b id="stCombo"></b><span>biggest candy</span></div>
     </div>
+    </div>
+    <div class="wtray">
     <button class="btn pri" id="bHome">Next</button>
     <p class="muted" id="overCount"></p>
+    </div>
   </div>
 </div>
 
@@ -838,10 +896,17 @@ function gameOver(reason){
     $('#stRank').textContent='#'+rank;$('#stMerges').textContent=stats.merges;
     $('#stDrops').textContent=stats.drops;$('#stCombo').textContent=won?'Yuckiee!':CANDY[e.tier-1].n;
     $('#bHome').textContent=won?'Claim your candy':'Next';overWon=won;$('#overCount').textContent='';
+    $('#over').classList.toggle('win',won);confetti(won);
     showScreen('over');if(!won)startOverCountdown();
   },reason==='broke'?2600:1000);
 }
 let overTimer=null,overWon=false;
+// confetti bursting out from behind the win card, then falling; loops while the win screen is open
+function confetti(on){const box=$('#confetti');box.textContent='';if(!on)return;
+  const cols=['#ffd43b','#ff6f91','#7bd3ea','#a0e46a','#f3efc6','#c08bff','#ff9f43','#ffffff'];let h='';
+  for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,sp=18+Math.random()*34,c=cols[i%cols.length],star=i%7===0;
+    h+=`<i class="${star?'s':''}" style="--x:${(Math.cos(a)*sp).toFixed(1)}vw;--y:${(Math.sin(a)*sp*.7-12).toFixed(1)}vh;--r:${Math.round(Math.random()*1080-540)}deg;--d:${(2.4+Math.random()*1.4).toFixed(2)}s;--w:${(Math.random()*2.6).toFixed(2)}s;--c:${c};background:${c}">${star?'★':''}</i>`}
+  box.innerHTML=h}
 function goClaim(){clearInterval(overTimer);overTimer=null;
   const code='KK-'+Math.random().toString(36).slice(2,6).toUpperCase();lastResult.claim=code;
   $('#clName').textContent=player;$('#clDrops').textContent=lastResult.drops;$('#clCode').textContent=code;
