@@ -135,6 +135,13 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
 .panel{background:#fffbea;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
 .top{justify-content:space-between}
 .top .ibtn{height:48px}
+.top .tr{display:flex;gap:8px;align-items:stretch}
+.tbtn{height:48px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:16px;border:3px solid var(--ink);background:#fffbea;box-shadow:0 4px 0 var(--ink);font:700 16px/1 'Fredoka',sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.tbtn svg{width:22px;height:22px;flex:none}
+.tbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.tbtn.gu{background:var(--pink);color:#fff}
+.tbtn.gu.sure{background:#d3171c;animation:blink .8s ease-in-out infinite}
+@media (max-width:560px){.tbtn{padding:0 10px}.tbtn span{display:none}.tbtn.gu.sure span{display:inline}}
 .best{flex:none;display:flex;align-items:center;gap:8px;padding:4px 10px;height:56px}
 .leftcol .best{width:100%}
 .best>div{min-width:0}.best b{display:block;overflow:hidden;text-overflow:ellipsis}
@@ -360,7 +367,11 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
   <div class="wrap">
     <div class="top">
       <button class="ibtn" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#4a2504"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button>
-      <button class="ibtn" id="bMute" aria-label="Sound"></button>
+      <div class="tr">
+        <button class="tbtn" id="bReview" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="#ffd43b" stroke="#4a2504" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Review</span></button>
+        <button class="tbtn gu" id="bGiveUp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Give up</span></button>
+        <button class="ibtn" id="bMute" aria-label="Sound"></button>
+      </div>
     </div>
     <div class="play">
     <div class="leftcol">
@@ -436,6 +447,7 @@ input{font:500 20px 'Fredoka',sans-serif;width:100%;padding:12px 16px;border:3px
     <div id="fbQs"></div>
     <div class="err" id="fbErr"></div>
     <button class="btn pri" type="submit">Send feedback</button>
+    <button class="link hide" type="button" id="fbResume">Back to the game</button>
   </form>
 </div>
 
@@ -893,7 +905,7 @@ function postLB(e){if(!LB_URL)return;try{fetch(LB_URL,{method:'POST',mode:'no-co
   body:JSON.stringify({id:e.id,name:e.name,tier:e.tier,candy:CANDY[e.tier-1].n,combos:e.combos,merges:e.merges,drops:e.drops,won:e.tier>=11})}).then(()=>setTimeout(loadLB,1500)).catch(()=>{})}catch(_){}}
 function gameOver(reason){
   const won=reason==='win';
-  $('#overTitle').textContent=won?'You won!':reason==='broke'?'The jar broke!':"Jar's full!";
+  $('#overTitle').textContent=won?'You won!':reason==='broke'?'The jar broke!':reason==='giveup'?'You gave up':"Jar's full!";
   state='over';setPick(false);if(!won){shakeAmt=8;sfx('over')}else{sfx('combo');waterfall(()=>{})}
   const e={id:Date.now(),name:player,tier:best||1,combos:stats.combos,merges:stats.merges,drops:stats.drops};lastResult=e;
   const lb=ld('lb',[]);lb.push(e);lb.sort(cmp);sv('lb',lb.slice(0,100));lastEntry=e.id;pendingE=e;postLB(e);
@@ -991,7 +1003,7 @@ $('#fbForm').addEventListener('submit',async e=>{
   // also saved in the shared Google Sheet (Reviews tab), which the admin page reads
   if(LB_URL){try{fetch(LB_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({type:'review'},row))}).catch(()=>{})}catch(_){}}
   if(fbDb&&fbUid){try{await Promise.race([fbDb.doc('feedback/'+fbUid).set({last:row.at,name:row.name}).then(()=>fbDb.collection('feedback/'+fbUid+'/entries').add(row)),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),6000))])}catch(_){}}
-  btn.disabled=false;floatThanks();goHome();
+  btn.disabled=false;floatThanks();if(fbMidGame)backToGame();else goHome();
 });
 // review responses: only people who can edit the game see this; downloads a CSV that Google Sheets opens directly
 let respRows=[];
@@ -1739,6 +1751,20 @@ $('#nameForm').addEventListener('submit',e=>{
 $('#tNext').addEventListener('click',()=>{if(tStep<TS.length-1){tStep++;showStep()}else endTutorial()});
 $('#tBack').addEventListener('click',()=>{if(tStep>0){tStep--;showStep()}});
 $('#tSkip').addEventListener('click',endTutorial);
+// Review: open the review form at any time during a game; the game waits and carries on after
+let fbMidGame=false;
+function backToGame(){fbMidGame=false;$('#fbResume').classList.add('hide');showScreen('game');if(state==='paused'&&$('#pause').classList.contains('hide'))state='play'}
+$('#bReview').addEventListener('click',()=>{if(state!=='play'&&state!=='paused')return;
+  if(state==='play')state='paused';$('#pause').classList.add('hide');fbMidGame=true;
+  lastResult={tier:best||1,merges:stats.merges,drops:stats.drops,claim:''};
+  resetFb();$('#fbEmail').value=ld('lastEmail','');$('#fbEmailQ').classList.remove('miss');$('#fbResume').classList.remove('hide');showScreen('fb')});
+$('#fbResume').addEventListener('click',backToGame);
+// Give up: tap once, then tap again within 3 s to end the game; the score so far is saved to the ranking
+let guTimer=null;
+$('#bGiveUp').addEventListener('click',()=>{if(state!=='play'&&state!=='paused')return;const b=$('#bGiveUp');
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.querySelector('span').textContent='Tap to confirm';clearTimeout(guTimer);
+    guTimer=setTimeout(()=>{b.classList.remove('sure');b.querySelector('span').textContent='Give up'},3000);return}
+  clearTimeout(guTimer);b.classList.remove('sure');b.querySelector('span').textContent='Give up';$('#pause').classList.add('hide');gameOver('giveup')});
 $('#bPause').addEventListener('click',()=>{if(state==='play'){state='paused';$('#pause').classList.remove('hide')}});
 $('#pResume').addEventListener('click',()=>{$('#pause').classList.add('hide');state='play'});
 $('#pRestart').addEventListener('click',()=>{$('#pause').classList.add('hide');newGame()});
